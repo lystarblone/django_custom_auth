@@ -1,11 +1,14 @@
 from django.http import JsonResponse
 from django.views import View
 from django.contrib.auth import login, logout
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 from authapp.models import User
 import json
 
 # Create your views here.
 
+@method_decorator(csrf_exempt, name='dispatch')
 class RegisterView(View):
     def post(self, request):
         try:
@@ -31,6 +34,7 @@ class RegisterView(View):
         except json.JSONDecodeError:
             return JsonResponse({'error': 'Invalid JSON'}, status=400)
 
+@method_decorator(csrf_exempt, name='dispatch')
 class LoginView(View):
     def post(self, request):
         try:
@@ -51,11 +55,13 @@ class LoginView(View):
         except json.JSONDecodeError:
             return JsonResponse({'error': 'Invalid JSON'}, status=400)
 
+@method_decorator(csrf_exempt, name='dispatch')
 class LogoutView(View):
     def post(self, request):
         logout(request)
         return JsonResponse({'message': 'Logged out'}, status=200)
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ProfileView(View):
     def patch(self, request):
         if not request.user.is_authenticated:
