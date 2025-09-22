@@ -3,7 +3,7 @@ from django.views import View
 from django.contrib.auth import login, logout
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
-from authapp.models import User
+from authapp.models import User, Post, Role, UserRole
 import json
 
 # Create your views here.
@@ -90,3 +90,56 @@ class ProfileView(View):
         user.save()
         logout(request)
         return JsonResponse({'message': 'Account deleted'}, status=200)
+    
+@method_decorator(csrf_exempt, name='dispatch')
+class PostView(View):
+    def get(self, request):
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Unauthorized'}, status=401)
+        if not request.user.is_active:
+            return JsonResponse({'error': 'Account is disabled'}, status=403)
+        posts = Post.objects.all()
+        posts_data = [{'id': post.id, 'title': post.title, 'content': post.content, 'author': post.author.email, 'created_at': post.created_at.isoformat()} for post in posts]
+        return JsonResponse({'posts': posts_data}, status=200)
+
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Unauthorized'}, status=401)
+        if not request.user.is_active:
+            return JsonResponse({'error': 'Account is disabled'}, status=403)
+        try:
+            data = json.loads(request.body)
+            title = data.get('title')
+            content = data.get('content')
+            if not all([title, content]):
+                return JsonResponse({'error': 'Missing required fields'}, status=400)
+            post = Post(title=title, content=content, author=request.user)
+            post.save()
+            return JsonResponse({'message': 'Post created', 'id': post.id}, status=201)
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+
+@method_decorator(csrf_exempt, name='dispatch')
+class PermissionsView(View):
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Unauthorized'}, status=401)
+        if not request.user.is_admin:
+            return JsonResponse({'error': 'Forbidden: Admin access required'}, status=403)
+        try:
+            data = json.loads(request.body)
+            user_email = data.get('user_email')
+            role_name = data.get('role_name')
+            if not all([user_email, role_name]):
+                return JsonResponse({'error': 'Missing user_email or role_name'}, status=400)
+            try:
+                user = User.objects.get(email=user_email)
+                role = Role.objects.get(name=role_name)
+                UserRole.objects.get_or_create(user=user, role=role)
+                return JsonResponse({'message': f'Role {role_name} assigned to {user_email}'}, status=201)
+            except User.DoesNotExist:
+                return JsonResponse({'error': 'User not found'}, status=404)
+            except Role.DoesNotExist:
+                return JsonResponse({'error': 'Role not found'}, status=404)
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)

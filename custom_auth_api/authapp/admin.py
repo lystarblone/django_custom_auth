@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import User, Resource, Role, UserRole
+from .models import User, Resource, Role, UserRole, Post
 
 # Register your models here.
 
@@ -24,3 +24,10 @@ class UserRoleAdmin(admin.ModelAdmin):
     list_display = ('user', 'role')
     list_filter = ('role',)
     raw_id_fields = ('user', 'role')
+
+@admin.register(Post)
+class PostAdmin(admin.ModelAdmin):
+    list_display = ('title', 'author', 'created_at')
+    list_filter = ('created_at',)
+    search_fields = ('title', 'content')
+    raw_id_fields = ('author',)
