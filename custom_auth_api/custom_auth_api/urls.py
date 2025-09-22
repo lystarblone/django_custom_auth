@@ -17,8 +17,13 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path, include
+from django.http import JsonResponse
+
+def root_view(request):
+    return JsonResponse({"message": "Welcome to Custom Auth API. Use /api/ for endpoints."})
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path('api/', include('authapp.urls')),
+    path('', root_view, name='root'),
 ]
